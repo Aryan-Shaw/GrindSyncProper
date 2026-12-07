@@ -106,6 +106,7 @@ const prevImg = inp => { const f = inp.files[0], im = inp.parentElement.querySel
 const upForm = id => `<div class="up"><label class="drop">${ic('check', 'big-ic')} Tap to choose the solution image<input type="file" id="sol-${id}" accept="image/*" onchange="prevImg(this)"><img alt=""></label><button onclick="sendSol(${id})">Submit solution</button></div>`;
 const OPEN = new Set(); // keeps "Edit / delete" open after an action
 const editOpen = (id, o) => { o ? OPEN.add(id) : OPEN.delete(id); };
+const OPENC = new Set(); // keeps "Comments" open after the list reloads
 function qCard(q) {
   const S = { live: ['LIVE', 'live'], challenged: ['CHALLENGED', 'cha'], verified: ['VERIFIED', 'ver'], forfeited: ['FORFEITED', 'forf'] }[q.status];
   let act = '';
@@ -118,9 +119,9 @@ function qCard(q) {
       : `<div class="warn">${ic('swords')} Challenged: ${esc(q.username)} has <b>${left(q.dueAt)}</b> to submit the solution.</div>`;
   } else if (q.status === 'forfeited') act = '<div class="warn">Solution was not submitted in time. XP removed.</div>';
   if (q.hasS) act += `<details class="sol"><summary>View solution</summary><img src="/api/img/${q.id}/s" loading="lazy">${q.mine && q.status !== 'forfeited' ? `<button class="danger" onclick="delImg(${q.id},'s')">${ic('x')} Delete solution</button>` : ''}</details>`;
+  act += cmBox(q);
   if (q.mine && q.status !== 'forfeited') act += editBox(q);
-  // no image: show the retention notice only if it really expired; if the owner deleted it, show nothing
-    const qimg = q.hasQ ? `<img class="qi" src="/api/img/${q.id}/q" loading="lazy">` : '';
+  const qimg = q.hasQ ? `<img class="qi" src="/api/img/${q.id}/q" loading="lazy">` : '';
   return `<div class="card qc"><div class="qh">${ava(q.username, 36, q.avatar)}<div><b>${esc(q.username)}</b><small>${ago(q.createdAt)} · +${q.points} XP</small></div>
     ${q.qty > 1 ? `<span class="sj">×${q.qty} questions${fmt(q.credit) !== q.qty ? ` = ${fmt(q.credit)}` : ''}</span>` : ''}<span class="sj" style="--c:${SM[q.subject]?.color || '#8b8fa8'}">${esc(SM[q.subject]?.name || q.subject)}</span><span class="st ${S[1]}">${S[0]}</span></div>${q.note ? `<p>${esc(q.note)}</p>` : ''}
     ${qimg}${act}</div>`;
@@ -128,6 +129,7 @@ function qCard(q) {
 async function loadQs(scope) {
   const r = await api(`/api/questions?scope=${scope}&subject=${scope === 'feed' && feedF !== 'all' ? feedF : ''}`); NEED = r.need;
   $(scope === 'feed' ? '#feedList' : '#mineList').innerHTML = r.items.map(qCard).join('') || '<p class="hint">No questions yet. Be the first to post one!</p>';
+  OPENC.forEach(id => { if ($('#cm-' + id)) loadCm(id); }); // re-fill comment lists that were open
 }
 const reload = () => loadQs(cur === 'mine' ? 'mine' : 'feed');
 async function challenge(id) { try { await post(`/api/questions/${id}/challenge`); } catch (e) { alert(e.message); } reload(); }
@@ -136,7 +138,30 @@ async function sendSol(id) {
   const fd = new FormData(); fd.append('s', f);
   try { await api(`/api/questions/${id}/solution`, { method: 'POST', body: fd }); } catch (e) { alert(e.message); } reload();
 }
-// Owner edits: change subject, upload / replace / delete the question or solution image
+
+// Comments: every account can add up to 2 comments per question
+const cmBox = q => `<details class="cm" ${OPENC.has(q.id) ? 'open' : ''} ontoggle="cmToggle(${q.id},this.open)"><summary>Comments (<span id="cmn-${q.id}">${q.cc || 0}</span>)</summary><div id="cm-${q.id}" class="cml"><small class="hint">Loading…</small></div></details>`;
+function cmToggle(id, o) { if (o) { OPENC.add(id); loadCm(id); } else OPENC.delete(id); }
+async function loadCm(id) {
+  const el = $('#cm-' + id); if (!el) return;
+  try {
+    const L = await api(`/api/questions/${id}/comments`), mineN = L.filter(c => c.mine).length, n = $('#cmn-' + id); if (n) n.textContent = L.length;
+    el.innerHTML = (L.map(c => `<div class="cmi"><b>${esc(c.username)}</b> <small>${ago(c.createdAt)}</small>${c.mine ? `<button class="ghost cmx" onclick="delCm(${c.id},${id})">Delete</button>` : ''}<p>${esc(c.body)}</p></div>`).join('') || '<small class="hint">No comments yet.</small>')
+      + (mineN < 2 ? `<div class="cmf"><input id="cmt-${id}" maxlength="300" placeholder="Write a comment (${2 - mineN} left)" onkeydown="if(event.key==='Enter')addCm(${id})"><button onclick="addCm(${id})">Post</button></div>` : '<small class="hint">You have used your 2 comments on this question.</small>');
+  } catch (e) { el.innerHTML = `<small class="hint">${esc(e.message)}</small>`; }
+}
+async function addCm(id) {
+  const i = $('#cmt-' + id), body = i?.value.trim(); if (!body) return;
+  try { await post(`/api/questions/${id}/comments`, { body }); } catch (e) { alert(e.message); }
+  loadCm(id);
+}
+async function delCm(cid, id) {
+  if (!confirm('Delete your comment?')) return;
+  try { await post(`/api/comments/${cid}`, {}, 'DELETE'); } catch (e) { alert(e.message); }
+  loadCm(id);
+}
+
+// Owner edits: change subject, upload / replace / delete the question or solution image, delete the post
 const editBox = q => `<details class="edit" ${OPEN.has(q.id) ? 'open' : ''} ontoggle="editOpen(${q.id},this.open)"><summary>Edit / delete</summary><div class="up">
   <h4>Subject</h4>
   <div class="row"><select id="sj-${q.id}">${SUBJ.filter(s => s.active || s.key === q.subject).map(s => `<option value="${esc(s.key)}"${s.key === q.subject ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select><button class="ghost" onclick="saveSubj(${q.id})">Save subject</button></div>
@@ -145,7 +170,9 @@ const editBox = q => `<details class="edit" ${OPEN.has(q.id) ? 'open' : ''} onto
   <div class="btns"><button onclick="repImg(${q.id},'q')">${q.hasQ ? 'Replace' : 'Upload'} question image</button>${q.hasQ ? `<button class="danger" onclick="delImg(${q.id},'q')">${ic('x')} Delete</button>` : ''}</div>
   <h4>Solution image</h4>
   <label class="drop">${ic('check', 'big-ic')} ${q.hasS ? 'Tap to choose a new solution image' : 'Tap to add the solution image'}<input type="file" id="rs-${q.id}" accept="image/*" onchange="prevImg(this)"><img alt=""></label>
-  <div class="btns"><button onclick="repImg(${q.id},'s')">${q.hasS ? 'Replace' : 'Upload'} solution image</button>${q.hasS ? `<button class="danger" onclick="delImg(${q.id},'s')">${ic('x')} Delete</button>` : ''}</div></div></details>`;
+  <div class="btns"><button onclick="repImg(${q.id},'s')">${q.hasS ? 'Replace' : 'Upload'} solution image</button>${q.hasS ? `<button class="danger" onclick="delImg(${q.id},'s')">${ic('x')} Delete</button>` : ''}</div>
+  <h4>Delete post</h4>
+  <button class="danger" onclick="delPost(${q.id})">${ic('x')} Delete whole post (removes its XP)</button></div></details>`;
 async function saveSubj(id) {
   try { await post(`/api/questions/${id}`, { subject: $('#sj-' + id).value }, 'PATCH'); me = await api('/api/me'); chip(); } catch (e) { alert(e.message); } reload();
 }
@@ -157,6 +184,11 @@ async function repImg(id, w) {
 async function delImg(id, w) {
   if (!confirm('Delete this image? This cannot be undone.')) return;
   try { await api(`/api/questions/${id}/image/${w}`, { method: 'DELETE' }); } catch (e) { alert(e.message); } reload();
+}
+async function delPost(id) {
+  if (!confirm('Delete this whole post? Its XP and comments will be removed. This cannot be undone.')) return;
+  try { await post(`/api/questions/${id}`, {}, 'DELETE'); OPEN.delete(id); OPENC.delete(id); me = await api('/api/me'); chip(); } catch (e) { alert(e.message); }
+  reload();
 }
 
 // Reports: stacked bar (per day, one colour per subject) + line (running total), gamified
