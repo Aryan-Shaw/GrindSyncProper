@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090914">
+<title>Control Center // GrindSync</title><meta name="description" content="GrindSync - Your PYQs Planner: post previous year questions, challenge friends, track your streak."><meta name="apple-mobile-web-app-title" content="GrindSync"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27%23818cf8%27/%3E%3Cstop offset=%271%27 stop-color=%27%234f46e5%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27url(%23g)%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2738%27 font-weight=%27800%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Arial%27%3EG%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header id="top" hidden>
+  <div class="logo">GRIND<b>SYNC</b> // CONTROL CENTER</div>
+  <nav>
+    <a data-t="set" class="on"><i>01</i>SETTINGS &amp; KEYS<small>// SECURE</small></a>
+    <a data-t="sub"><i>02</i>SUBJECTS<small>// TOPICS</small></a>
+    <a data-t="docs"><i>03</i>DOCUMENTS<small>// FILES</small></a>
+    <a data-t="upd"><i>04</i>UPDATES<small>// NEWS</small></a>
+    <a id="logout"><i>&times;</i>LOGOUT</a>
+  </nav>
+</header>
+<main>
+<section id="login" class="card auth" hidden>
+  <p class="tag">// RESTRICTED</p><h1>CONTROL CENTER</h1>
+  <label>ADMIN_ID<input id="u" autocomplete="username"></label>
+  <label>PASS_KEY<input id="p" type="password" autocomplete="current-password"></label>
+  <p id="lerr" class="err"></p><button id="bLogin">AUTHENTICATE</button>
+</section>
+
+<section id="t-set" hidden>
+  <div class="card wide"><p class="tag">// PLANNER RULES</p><h1>SETTINGS</h1>
+    <div class="row2">
+      <label>IMAGE RETENTION (DAYS)<input id="ret" type="number" min="1" max="365"></label>
+      <label>XP PER QUESTION<input id="dpt" type="number" min="0" max="1000"></label>
+    </div>
+    <label>SOLUTION DEADLINE AFTER A MAJORITY CHALLENGE (HOURS)<input id="sol" type="number" min="1" max="720"></label>
+    <div class="row2">
+      <label>MAX QUESTIONS PER POST (clubbed sets)<input id="mq" type="number" min="1" max="200"></label>
+      <label>THEME<select id="thm" style="width:100%;margin-top:.35rem"><option value="auto">Auto by date (Christmas, New Year)</option><option value="default">Default (no decorations)</option><option value="christmas">Christmas</option><option value="newyear">New Year</option></select></label>
+    </div>
+    <label>FESTIVE GREETING (leave empty for the built-in message)<input id="grt" maxlength="160"></label>
+    <label>DECORATIONS</label>
+    <div style="display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;margin:-.4rem 0 .9rem;color:var(--tx)">
+      <label style="margin:0;color:var(--tx)"><input type="checkbox" class="dc" value="lights" checked>String lights</label>
+      <label style="margin:0;color:var(--tx)"><input type="checkbox" class="dc" value="particles" checked>Snow / confetti</label>
+      <label style="margin:0;color:var(--tx)"><input type="checkbox" class="dc" value="hat" checked>Logo hat</label>
+    </div>
+    <label>ANNOUNCEMENT BANNER (shown to all players, leave empty to hide)<input id="ann" maxlength="200"></label>
+    <p id="sok" class="ok"></p><p id="serr" class="err"></p><button id="bSave">SAVE SETTINGS</button>
+    <p class="hint">Players post questions and challenge each other, so there is no approve or reject here. Retention applies to new questions only; stats and reports are kept after images are removed.</p>
+  </div>
+  <div class="card wide"><p class="tag">// KEYS &amp; CREDENTIALS</p><h1>SECURITY</h1>
+    <label>SESSION SIGNING KEY (stored in the database, never shown in full)</label>
+    <div class="key" id="key"></div>
+    <button id="bRot" class="danger">ROTATE KEY</button>
+    <p class="hint">Rotating logs every other user out. You stay logged in.</p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <div class="row2">
+      <label>CURRENT PASSWORD<input id="pc" type="password" autocomplete="current-password"></label>
+      <label>NEW PASSWORD (min 6)<input id="pn" type="password" autocomplete="new-password"></label>
+    </div>
+    <p id="pok" class="ok"></p><p id="perr" class="err"></p><button id="bPw">CHANGE ADMIN PASSWORD</button>
+  </div>
+  <div class="card wide"><p class="tag">// BACKUP</p><h1>DATABASE</h1>
+    <p class="hint" style="margin-top:0">Downloads a complete copy of all accounts, questions and settings. Keep it private: it contains password hashes and the session key.</p>
+    <a class="btnl" href="/api/cc/backup" style="margin-top:.8rem"><span data-ic="download"></span> Download backup</a>
+  </div>
+</section>
+
+<section id="t-sub" hidden>
+  <div class="card wide"><p class="tag">// NEW SUBJECT</p><h1>ADD A SUBJECT</h1>
+    <div class="row2">
+      <label>NAME<input id="sn" maxlength="30" placeholder="e.g. Maths / Biology"></label>
+      <label>QUESTIONS THAT COUNT AS 1<input id="sp" type="number" min="1" max="20" value="1"></label>
+    </div>
+    <label>COLOR (charts and tags)<input id="sc" type="color" value="#06b6d4" style="width:6rem"></label>
+    <p id="suerr" class="err"></p><button id="bSub">ADD SUBJECT</button>
+    <p class="hint">"Questions that count as 1": with 2, every 2 questions posted in that subject count as 1 question (and earn the XP of 1). Use 1 for a normal subject. The <b>All</b> board adds up every subject and is what players see first. Changing the ratio only affects new posts.</p>
+  </div>
+  <div id="subList" class="list"></div>
+</section>
+
+<section id="t-upd" hidden>
+  <div class="card wide"><p class="tag">// APP UPDATES</p><h1>WHAT'S NEW PANEL</h1>
+    <p class="hint" style="margin-top:0">Write Markdown (headings, lists, **bold**, images). Players see it from the bell icon, with a red dot when it changes. The bell stays empty until you publish something here. Publishing an empty editor clears it.</p>
+    <label>MARKDOWN<textarea id="md" rows="12" spellcheck="false" style="display:block;width:100%;margin-top:.35rem;padding:.7rem;background:#0a0a1c;border:1px solid var(--line);border-radius:.7rem;color:var(--tx);font:max(16px,.85rem) monospace"></textarea></label>
+    <div class="btns"><button id="bUpd">PUBLISH</button><label class="btnl" style="margin:0;display:inline-flex;cursor:pointer">LOAD .MD FILE<input id="mdf" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden></label><button id="bRst" class="ghost">CLEAR BELL</button></div>
+    <p id="uok" class="ok"></p><p id="uerr" class="err"></p>
+    <small>PREVIEW</small><div id="pv" class="md card" style="margin:.4rem 0 0;max-height:22rem;overflow:auto"></div>
+  </div>
+  <div class="card wide"><p class="tag">// IMAGES FOR UPDATES</p><h1>MEDIA</h1>
+    <label>IMAGE (PNG, JPG, WEBP, GIF)<input id="imf" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+    <p id="ierr" class="err"></p><button id="bImg">UPLOAD</button>
+    <p class="hint">Use "Copy markdown" to insert the image into the editor, then publish.</p>
+    <div id="mlist" class="list" style="margin-top:.8rem"></div>
+  </div>
+</section>
+
+<section id="t-docs" hidden>
+  <div class="card wide"><p class="tag">// UPLOAD</p><h1>DOCUMENTS</h1>
+    <label>DISPLAY NAME (optional)<input id="dn" maxlength="100"></label>
+    <label>FILE (max 15 MB)<input id="df" type="file"></label>
+    <label><input id="dv" type="checkbox" checked>VISIBLE TO PLAYERS (appears under Documents)</label>
+    <p id="derr" class="err"></p><button id="bDoc">UPLOAD</button>
+  </div>
+  <div id="docList" class="list"></div>
+</section>
+
+</main>
+<script src="/icons.js"></script><script src="/md.js"></script>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function api(url, opt) {
+  const r = await fetch(url, opt), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Something went wrong'); return j;
+}
+const post = (u, b, m = 'POST') => api(u, { method: m, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const say = (id, t, ok) => { $('#' + id).textContent = t; if (ok) setTimeout(() => $('#' + id).textContent = '', 2500); };
+
+function tab(t) {
+  ['set', 'sub', 'docs', 'upd'].forEach(x => $('#t-' + x).hidden = x !== t);
+  $$('nav a[data-t]').forEach(a => a.classList.toggle('on', a.dataset.t === t));
+  ({ set: loadSet, sub: loadSub, docs: loadDocs, upd: loadUpd })[t]();
+}
+$$('nav a[data-t]').forEach(a => a.onclick = () => tab(a.dataset.t));
+$('#logout').onclick = async () => { await post('/api/logout'); location.reload(); };
+function gate(msg) { $('#top').hidden = true; ['set', 'sub', 'docs', 'upd'].forEach(x => $('#t-' + x).hidden = true); $('#login').hidden = false; $('#lerr').textContent = msg || ''; }
+async function start() {
+  try {
+    const u = await api('/api/me');
+    if (!u.admin) return gate('This account is not an admin.');
+    $('#login').hidden = true; $('#top').hidden = false; tab('set');
+  } catch { gate(); }
+}
+$('#bLogin').onclick = async () => {
+  try { await post('/api/login', { username: $('#u').value, password: $('#p').value }); start(); } catch (e) { $('#lerr').textContent = e.message; }
+};
+$('#p').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bLogin').click(); });
+
+// Settings & keys
+async function loadSet() {
+  const s = await api('/api/cc/settings');
+  $('#ret').value = s.retention_days; $('#dpt').value = s.default_points; $('#sol').value = s.solution_hours; $('#ann').value = s.announcement; $('#mq').value = s.max_qty; $('#thm').value = s.theme; $('#grt').value = s.greeting; $$('.dc').forEach(c => c.checked = s.decor.split(',').includes(c.value)); $('#key').textContent = s.key_preview;
+}
+$('#bSave').onclick = async () => {
+  try { await post('/api/cc/settings', { retention_days: $('#ret').value, default_points: $('#dpt').value, solution_hours: $('#sol').value, announcement: $('#ann').value, max_qty: $('#mq').value, theme: $('#thm').value, greeting: $('#grt').value, decor: $$('.dc:checked').map(c => c.value).join(',') }); say('serr', ''); say('sok', 'Saved', 1); }
+  catch (e) { say('serr', e.message); }
+};
+$('#bRot').onclick = async () => {
+  if (!confirm('Rotate the signing key? All other users will be logged out.')) return;
+  await post('/api/cc/rotate-key'); loadSet();
+};
+$('#bPw').onclick = async () => {
+  try { await post('/api/cc/password', { current: $('#pc').value, new: $('#pn').value }); $('#pc').value = $('#pn').value = ''; say('perr', ''); say('pok', 'Password changed', 1); }
+  catch (e) { say('perr', e.message); }
+};
+
+// Subjects
+async function loadSub() {
+  const l = await api('/api/cc/subjects');
+  $('#subList').innerHTML = l.map(s => `<div class="item" data-k="${esc(s.key)}"><div class="row"><span style="color:var(--tx)"><i style="display:inline-block;width:.7rem;height:.7rem;border-radius:.2rem;background:${esc(s.color)}"></i> ${esc(s.name)}</span>
+    <span>${s.used} post${s.used === 1 ? '' : 's'} · ${s.active ? 'ACTIVE' : 'HIDDEN'}</span></div>
+    <label>NAME<input data-f="name" value="${esc(s.name)}" maxlength="30"></label>
+    <label>QUESTIONS THAT COUNT AS 1<input data-f="per" type="number" min="1" max="20" value="${s.per}"></label>
+    <label>COLOR<input data-f="color" type="color" value="${esc(s.color)}" style="width:6rem"></label>
+    <p class="err" data-e></p>
+    <button onclick="saveSub(this)">SAVE</button>
+    <button class="ghost" onclick="saveSub(this,${s.active ? 0 : 1})">${s.active ? 'HIDE' : 'SHOW'}</button>
+    <button class="danger" onclick="delSub(this)">DELETE</button></div>`).join('');
+}
+const subBox = b => b.closest('.item'), subErr = (b, t) => subBox(b).querySelector('[data-e]').textContent = t;
+async function saveSub(b, active) {
+  const box = subBox(b), body = Object.fromEntries([...box.querySelectorAll('[data-f]')].map(i => [i.dataset.f, i.value]));
+  if (active !== undefined) body.active = !!active;
+  try { await post('/api/cc/subjects/' + box.dataset.k, body, 'PUT'); loadSub(); } catch (e) { subErr(b, e.message); }
+}
+async function delSub(b) {
+  if (!confirm('Delete this subject?')) return;
+  try { await post('/api/cc/subjects/' + subBox(b).dataset.k, {}, 'DELETE'); loadSub(); } catch (e) { subErr(b, e.message); }
+}
+$('#bSub').onclick = async () => {
+  try { await post('/api/cc/subjects', { name: $('#sn').value, per: $('#sp').value, color: $('#sc').value }); $('#sn').value = ''; $('#sp').value = 1; say('suerr', ''); loadSub(); }
+  catch (e) { say('suerr', e.message); }
+};
+
+// Documents
+async function loadDocs() {
+  const l = await api('/api/cc/docs');
+  $('#docList').innerHTML = l.map(d => `<div class="item"><div class="row"><span style="color:var(--tx)">${ic('file')} ${esc(d.name)} · ${kb(d.size)}</span>
+    <span class="st ${d.visible ? 'approved' : 'rejected'}">// ${d.visible ? 'VISIBLE' : 'HIDDEN'}</span></div>
+    <a href="/api/docs/${d.id}/file"><button class="ghost" type="button">DOWNLOAD</button></a>
+    <button class="ghost" onclick="toggleDoc(${d.id})">${d.visible ? 'HIDE' : 'SHOW'}</button>
+    <button class="danger" onclick="delDoc(${d.id})">DELETE</button></div>`).join('') || '<p class="hint">No documents uploaded.</p>';
+}
+$('#bDoc').onclick = async () => {
+  const f = $('#df').files[0]; if (!f) return say('derr', 'Choose a file');
+  const fd = new FormData(); fd.append('name', $('#dn').value); fd.append('visible', $('#dv').checked); fd.append('file', f);
+  try { await api('/api/cc/docs', { method: 'POST', body: fd }); $('#df').value = $('#dn').value = ''; say('derr', ''); loadDocs(); }
+  catch (e) { say('derr', e.message); }
+};
+async function toggleDoc(id) { await post(`/api/cc/docs/${id}/toggle`); loadDocs(); }
+async function delDoc(id) { if (confirm('Delete this document?')) { await post(`/api/cc/docs/${id}`, {}, 'DELETE'); loadDocs(); } }
+
+// Updates panel editor
+const pv = () => $('#pv').innerHTML = mdHtml($('#md').value);
+async function loadUpd() { const u = await api('/api/updates'); $('#md').value = u.md; pv(); loadMedia(); }
+$('#md').addEventListener('input', pv);
+$('#bUpd').onclick = async () => { try { await post('/api/cc/updates', { md: $('#md').value }); say('uerr', ''); say('uok', $('#md').value.trim() ? 'Published' : 'Bell cleared', 1); } catch (e) { say('uerr', e.message); } };
+$('#bRst').onclick = async () => { if (confirm('Clear the bell? Players will see an empty panel.')) { await post('/api/cc/updates', { reset: true }); loadUpd(); } };
+$('#mdf').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { $('#md').value = String(rd.result).slice(0, 50000); pv(); }; rd.readAsText(f); e.target.value = ''; };
+async function loadMedia() {
+  const l = await api('/api/cc/media');
+  $('#mlist').innerHTML = l.map(m => `<div class="item"><img src="${m.url}" alt="" style="width:100%;height:7rem;object-fit:cover;border-radius:.6rem"><small style="display:block;margin:.4rem 0">${esc(m.name)}</small>
+    <button class="ghost" onclick="copyMd('${m.url}')">Copy markdown</button><button class="danger" onclick="delMedia(${m.id})">Delete</button></div>`).join('') || '<p class="hint">No images yet.</p>';
+}
+$('#bImg').onclick = async () => {
+  const f = $('#imf').files[0]; if (!f) return say('ierr', 'Choose an image'); const fd = new FormData(); fd.append('file', f);
+  try { await api('/api/cc/media', { method: 'POST', body: fd }); $('#imf').value = ''; say('ierr', ''); loadMedia(); } catch (e) { say('ierr', e.message); }
+};
+function copyMd(u) { $('#md').value += `\n![](${u})\n`; pv(); say('ierr', 'Added to the editor, now press Publish', 1); }
+async function delMedia(id) { if (confirm('Delete this image?')) { await post('/api/cc/media/' + id, {}, 'DELETE'); loadMedia(); } }
+start();
+</script></body></html>

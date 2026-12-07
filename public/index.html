@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" class="shell"><head><meta name="robots" content="noindex"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090914">
+<title>GrindSync - Your PYQs Planner</title><meta name="description" content="GrindSync - Your PYQs Planner: post previous year questions, challenge friends, track your streak."><meta name="apple-mobile-web-app-title" content="GrindSync"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27%23818cf8%27/%3E%3Cstop offset=%271%27 stop-color=%27%234f46e5%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27url(%23g)%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2738%27 font-weight=%27800%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Arial%27%3EG%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"></head>
+<body>
+<section id="v-auth" class="authwrap" hidden>
+  <div class="card auth tilt">
+    <div class="brand"><span class="lg">G</span><span>GRINDSYNC<small class="tl">Your PYQs Planner</small></span></div>
+    <h1>Welcome back</h1><p class="hint">Log in or create an account with just a username and password.</p>
+    <label>Username<input id="u" autocomplete="username" maxlength="20" autocapitalize="none"></label>
+    <label>Password<input id="p" type="password" autocomplete="current-password"></label>
+    <p id="aerr" class="err"></p>
+    <div class="btns"><button id="bLogin">Log in</button><button id="bReg" class="ghost">Create account</button></div>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <nav class="side" aria-label="Main">
+    <div class="brand"><span class="lg">G</span><span>GRINDSYNC<small class="tl">Your PYQs Planner</small></span></div>
+    <p class="sec">HOME</p>
+    <a class="ni" data-v="board" data-s="Board"><i data-ic="trophy"></i><span>Leaderboard</span></a>
+    <p class="sec">QUESTIONS</p>
+    <a class="ni" data-v="post" data-s="Post"><i data-ic="plus"></i><span>Post question</span></a>
+    <a class="ni" data-v="feed" data-s="Feed"><i data-ic="globe"></i><span>Question feed</span></a>
+    <a class="ni" data-v="mine" data-s="Mine"><i data-ic="list"></i><span>My questions</span></a>
+    <p class="sec">ANALYZE</p>
+    <a class="ni" data-v="reports" data-s="Reports"><i data-ic="chart"></i><span>Reports</span></a>
+    <p class="sec desk">MORE</p>
+    <a class="ni desk" data-v="avatar"><i data-ic="smile"></i><span>My avatar</span></a>
+    <a class="ni desk" data-v="docs"><i data-ic="file"></i><span>Documents</span></a>
+    <a class="ni desk" id="decoSide" hidden><i data-ic="sparkles"></i><span>Decorations</span></a>
+    <a class="ni desk" id="logout"><i data-ic="logout"></i><span>Log out</span></a>
+  </nav>
+
+  <div class="main">
+    <div class="topbar"><h1 id="ttl"></h1>
+      <div class="tools"><button class="icon" id="bell" aria-label="What's new"><span data-ic="bell"></span><i id="dot" hidden></i></button><div class="mewrap"><div class="me" id="chip"></div>
+        <div class="menu" id="menu" hidden>
+          <a class="mi" data-v="avatar"><span data-ic="smile"></span> My avatar</a><a class="mi" data-v="docs"><span data-ic="file"></span> Documents</a><a class="mi" id="decoMenu" hidden></a><a class="mi" id="logout2"><span data-ic="logout"></span> Log out</a>
+        </div></div></div>
+    </div>
+    <p id="festive" class="festive" hidden></p>
+    <p id="banner" class="banner" hidden></p>
+
+    <section class="view" id="v-board" hidden>
+      <div class="pills" id="bsub"></div>
+      <div class="stage"><div id="podium" class="group"></div></div>
+      <div id="rank" class="ranks"></div>
+    </section>
+
+    <section class="view" id="v-post" hidden>
+      <div class="card" style="max-width:48rem">
+        <div class="pills" id="psub"></div><small id="sjhint" class="hint" style="display:block;margin:-.4rem 0 .6rem"></small>
+        <label class="drop"><span data-ic="camera" class="big-ic"></span> Tap to add the question image <b>(required)</b><input type="file" id="fq" accept="image/*"><img id="pq" alt=""></label>
+        <div class="qty"><label for="qty">Questions in this set <small>(club several questions into one post)</small></label>
+          <div class="step"><button type="button" class="ghost" id="qm" aria-label="Fewer">−</button><input id="qty" type="number" inputmode="numeric" min="1" value="1"><button type="button" class="ghost" id="qp" aria-label="More">+</button></div>
+          <div class="chips"><button type="button" class="ghost" data-q="1">1</button><button type="button" class="ghost" data-q="5">5</button><button type="button" class="ghost" data-q="10">10</button><button type="button" class="ghost" data-q="20">20</button></div>
+          <small id="qxp" class="hint"></small></div>
+        <label>Title or note (optional)<input id="note" maxlength="200"></label>
+        <details><summary>Add the solution now (optional)</summary>
+          <label class="drop"><span data-ic="check" class="big-ic"></span> Solution image<input type="file" id="fs" accept="image/*"><img id="ps" alt=""></label></details>
+        <p id="perr" class="err"></p><div class="btns"><button id="bPost">Post question</button></div>
+        <p class="hint">You earn XP instantly. If most players challenge a question, you must post the solution before the deadline or the XP is removed. Images are deleted after the retention period, but your stats stay.</p>
+      </div>
+    </section>
+
+    <section class="view" id="v-feed" hidden>
+      <div class="pills" id="fsub"></div>
+      <div id="feedList" class="list"></div>
+    </section>
+    <section class="view" id="v-mine" hidden><div id="mineList" class="list"></div></section>
+
+    <section class="view" id="v-reports" hidden>
+      <div class="ctl">
+        <div class="pills" id="rr"><button data-r="30">30D</button><button data-r="90" class="on">90D</button><button data-r="365">1Y</button><button data-r="730">2Y</button></div>
+        <select id="who" aria-label="Player"></select><a class="btnl" href="/api/pdf"><span data-ic="download"></span> My PDF</a>
+      </div>
+      <div id="rep"></div>
+    </section>
+
+    <section class="view" id="v-avatar" hidden>
+      <div class="card" style="max-width:48rem">
+        <div id="avBig" style="display:grid;place-items:center;margin-bottom:.8rem"></div>
+        <small>Style</small><div class="pills" id="avStyles" style="display:flex;margin-top:.4rem"></div>
+        <small>Pick your character</small><div id="avGrid" class="avgrid"></div>
+        <p id="avErr" class="err"></p><p id="avOk" class="ok"></p>
+        <div class="btns"><button id="avSave">Save avatar</button><button id="avShuffle" class="ghost"><span data-ic="dices"></span> Shuffle</button></div>
+        <p class="hint">Avatars are drawn by the open-source DiceBear library. Everyone sees the one you save.</p>
+      </div>
+    </section>
+
+    <section class="view" id="v-docs" hidden><div id="docList" class="list"></div></section>
+  </div>
+</div>
+<div id="decor" aria-hidden="true"></div>
+<div id="scrim" hidden></div>
+<aside id="upd" hidden role="dialog" aria-label="What's new"><div class="uh"><div><b>What's new</b><small id="updAt" style="display:block"></small></div><button class="ghost" id="updX" aria-label="Close" style="margin:0"><span data-ic="x"></span></button></div><div class="ub md" id="updBody"></div></aside>
+<div id="lb" hidden><img id="lbi" alt=""></div>
+<script src="icons.js"></script><script src="md.js"></script><script src="app.js"></script></body></html>

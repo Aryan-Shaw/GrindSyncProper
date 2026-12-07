@@ -1,0 +1,29 @@
+# Render Blueprint: New -> Blueprint -> pick this repo.
+# Needs a paid web service (Starter or higher) because the SQLite database lives on a persistent disk.
+services:
+  - type: web
+    name: grindsync
+    runtime: node
+    plan: starter
+    numInstances: 1            # SQLite on a disk cannot be shared: never scale above 1
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: DB_FILE
+        value: /var/data/data.sqlite
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASS
+        sync: false            # you are asked to type it in the dashboard; the app refuses to start with the default
+      - key: ADMIN_PATH
+        value: /control-center # secret URL of the admin console; change it to something only you know
+      - key: JWT_SECRET
+        generateValue: true
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
