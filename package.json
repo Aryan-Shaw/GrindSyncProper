@@ -4,15 +4,16 @@
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=20" },
-  "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "better-sqlite3": ">=11.5.0",
-    "cookie-parser": "^1.4.6",
-    "dotenv": "^16.4.5",
-    "express": "^4.19.2",
-    "jsonwebtoken": "^9.0.2",
-    "multer": "^1.4.5-lts.1",
-    "pdfkit": "^0.15.0",
-    "sharp": "^0.33.4"
-  }
+   "dependencies": {
+-  "better-sqlite3": "^11.0.0",
++  "pg": "^8.11.3",
+   "express": "^4.19.2",
+   "bcryptjs": "^2.4.3",
+   "jsonwebtoken": "^9.0.2",
+   "cookie-parser": "^1.4.6",
+   "multer": "^1.4.5-lts.1",
+   "sharp": "^0.33.0",
+   "pdfkit": "^0.15.0",
+   "dotenv": "^16.4.5"
+ }
 }
