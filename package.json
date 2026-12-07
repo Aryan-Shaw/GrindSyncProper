@@ -5,8 +5,8 @@
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=20" },
    "dependencies": {
--  "better-sqlite3": "^11.0.0",
-+  "pg": "^8.11.3",
+ "better-sqlite3": "^11.0.0",
+  "pg": "^8.11.3",
    "express": "^4.19.2",
    "bcryptjs": "^2.4.3",
    "jsonwebtoken": "^9.0.2",
