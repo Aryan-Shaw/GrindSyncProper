@@ -101,23 +101,30 @@ $('#bPost').onclick = async () => {
 };
 
 // Questions (feed + mine) with the challenge system
-const upForm = id => `<div class="up"><input type="file" id="sol-${id}" accept="image/*"><button onclick="sendSol(${id})">Submit solution</button></div>`;
+// upload box with a live preview of the chosen image (used for every solution upload)
+const prevImg = inp => { const f = inp.files[0], im = inp.parentElement.querySelector('img'); if (f && im) im.src = URL.createObjectURL(f); };
+const upForm = id => `<div class="up"><label class="drop">${ic('check', 'big-ic')} Tap to choose the solution image<input type="file" id="sol-${id}" accept="image/*" onchange="prevImg(this)"><img alt=""></label><button onclick="sendSol(${id})">Submit solution</button></div>`;
+const OPEN = new Set(); // keeps "Edit / delete" open after an action
+const editOpen = (id, o) => { o ? OPEN.add(id) : OPEN.delete(id); };
 function qCard(q) {
   const S = { live: ['LIVE', 'live'], challenged: ['CHALLENGED', 'cha'], verified: ['VERIFIED', 'ver'], forfeited: ['FORFEITED', 'forf'] }[q.status];
   let act = '';
   if (q.status === 'live') {
     act = `<div class="chal"><div class="bar"><i style="width:${Math.min(100, q.ch / NEED * 100)}%"></i></div><small>${q.ch}/${NEED} challenges needed</small>` +
       (q.mine ? '' : `<button class="${q.iCh ? 'ghost' : 'danger'}" onclick="challenge(${q.id})">${q.iCh ? 'Withdraw challenge' : ic('swords') + ' Challenge'}</button>`) + '</div>';
-    if (q.mine) act += `<details><summary>Add solution (optional)</summary>${upForm(q.id)}</details>`;
+    if (q.mine && !q.hasS) act += `<details><summary>Add solution (optional)</summary>${upForm(q.id)}</details>`;
   } else if (q.status === 'challenged') {
     act = q.mine ? `<div class="warn">${ic('alert')} Most players challenged this. Post your solution within <b>${left(q.dueAt)}</b> or the ${q.points} XP is removed.${upForm(q.id)}</div>`
       : `<div class="warn">${ic('swords')} Challenged: ${esc(q.username)} has <b>${left(q.dueAt)}</b> to submit the solution.</div>`;
   } else if (q.status === 'forfeited') act = '<div class="warn">Solution was not submitted in time. XP removed.</div>';
-  if (q.hasS) act += `<details class="sol"><summary>View solution</summary><img src="/api/img/${q.id}/s" loading="lazy"></details>`;
+  if (q.hasS) act += `<details class="sol"><summary>View solution</summary><img src="/api/img/${q.id}/s" loading="lazy">${q.mine && q.status !== 'forfeited' ? `<button class="danger" onclick="delImg(${q.id},'s')">${ic('x')} Delete solution</button>` : ''}</details>`;
   if (q.mine && q.status !== 'forfeited') act += editBox(q);
+  // no image: show the retention notice only if it really expired; if the owner deleted it, show nothing
+  const exp = q.expiresAt ?? q.expiresat ?? q.expires_at, expired = exp != null && +exp <= Date.now();
+  const qimg = q.hasQ ? `<img class="qi" src="/api/img/${q.id}/q" loading="lazy">` : expired ? `<div class="exp">${ic('clock')} Image removed after the retention period</div>` : '';
   return `<div class="card qc"><div class="qh">${ava(q.username, 36, q.avatar)}<div><b>${esc(q.username)}</b><small>${ago(q.createdAt)} · +${q.points} XP</small></div>
     ${q.qty > 1 ? `<span class="sj">×${q.qty} questions${fmt(q.credit) !== q.qty ? ` = ${fmt(q.credit)}` : ''}</span>` : ''}<span class="sj" style="--c:${SM[q.subject]?.color || '#8b8fa8'}">${esc(SM[q.subject]?.name || q.subject)}</span><span class="st ${S[1]}">${S[0]}</span></div>${q.note ? `<p>${esc(q.note)}</p>` : ''}
-    ${q.hasQ ? `<img class="qi" src="/api/img/${q.id}/q" loading="lazy">` : `<div class="exp">${ic('clock')} Image removed after the retention period</div>`}${act}</div>`;
+    ${qimg}${act}</div>`;
 }
 async function loadQs(scope) {
   const r = await api(`/api/questions?scope=${scope}&subject=${scope === 'feed' && feedF !== 'all' ? feedF : ''}`); NEED = r.need;
@@ -130,14 +137,16 @@ async function sendSol(id) {
   const fd = new FormData(); fd.append('s', f);
   try { await api(`/api/questions/${id}/solution`, { method: 'POST', body: fd }); } catch (e) { alert(e.message); } reload();
 }
-// Owner edits: change subject, replace / delete the question or solution image
-const editBox = q => `<details class="edit"><summary>Edit / delete</summary><div class="up">
-  <label>Subject<select id="sj-${q.id}">${SUBJ.filter(s => s.active || s.key === q.subject).map(s => `<option value="${esc(s.key)}"${s.key === q.subject ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
-  <button class="ghost" onclick="saveSubj(${q.id})">Change subject</button>
-  <label>Question image<input type="file" id="rq-${q.id}" accept="image/*"></label>
-  <div class="btns"><button class="ghost" onclick="repImg(${q.id},'q')">Replace question image</button>${q.hasQ ? `<button class="danger" onclick="delImg(${q.id},'q')">Delete question image</button>` : ''}</div>
-  <label>Solution image<input type="file" id="rs-${q.id}" accept="image/*"></label>
-  <div class="btns"><button class="ghost" onclick="repImg(${q.id},'s')">${q.hasS ? 'Replace' : 'Add'} solution image</button>${q.hasS ? `<button class="danger" onclick="delImg(${q.id},'s')">Delete solution image</button>` : ''}</div></div></details>`;
+// Owner edits: change subject, upload / replace / delete the question or solution image
+const editBox = q => `<details class="edit" ${OPEN.has(q.id) ? 'open' : ''} ontoggle="editOpen(${q.id},this.open)"><summary>Edit / delete</summary><div class="up">
+  <h4>Subject</h4>
+  <div class="row"><select id="sj-${q.id}">${SUBJ.filter(s => s.active || s.key === q.subject).map(s => `<option value="${esc(s.key)}"${s.key === q.subject ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select><button class="ghost" onclick="saveSubj(${q.id})">Save subject</button></div>
+  <h4>Question image</h4>
+  <label class="drop">${ic('camera', 'big-ic')} ${q.hasQ ? 'Tap to choose a new question image' : 'Tap to add a question image'}<input type="file" id="rq-${q.id}" accept="image/*" onchange="prevImg(this)"><img alt=""></label>
+  <div class="btns"><button onclick="repImg(${q.id},'q')">${q.hasQ ? 'Replace' : 'Upload'} question image</button>${q.hasQ ? `<button class="danger" onclick="delImg(${q.id},'q')">${ic('x')} Delete</button>` : ''}</div>
+  <h4>Solution image</h4>
+  <label class="drop">${ic('check', 'big-ic')} ${q.hasS ? 'Tap to choose a new solution image' : 'Tap to add the solution image'}<input type="file" id="rs-${q.id}" accept="image/*" onchange="prevImg(this)"><img alt=""></label>
+  <div class="btns"><button onclick="repImg(${q.id},'s')">${q.hasS ? 'Replace' : 'Upload'} solution image</button>${q.hasS ? `<button class="danger" onclick="delImg(${q.id},'s')">${ic('x')} Delete</button>` : ''}</div></div></details>`;
 async function saveSubj(id) {
   try { await post(`/api/questions/${id}`, { subject: $('#sj-' + id).value }, 'PATCH'); me = await api('/api/me'); chip(); } catch (e) { alert(e.message); } reload();
 }
