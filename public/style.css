@@ -176,3 +176,7 @@ button.ghost,.btnl{background:#ffffff14;border-color:var(--glass-line);box-shado
 @supports not (backdrop-filter:blur(1px)){.card,.rk,.item,.menu,#upd,.side{background:#13132bf2}}
 @media (prefers-reduced-transparency:reduce){*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.card,.rk,.item,.menu,#upd,.side{background:#13132b!important}}
 .edit .up label{display:grid;gap:.3rem;font-size:.85rem}.edit .btns{display:flex;flex-wrap:wrap;gap:.5rem}.edit .btns button{flex:1 1 9rem;margin:0}
+.edit h4{margin:.5rem 0 0;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:#a5b4fc}
+.edit .row{display:flex;flex-wrap:wrap;gap:.5rem}.edit .row select{flex:1 1 9rem}
+.edit .btns{display:flex;flex-wrap:wrap;gap:.5rem}.edit .btns button{flex:1 1 9rem;margin:0}
+.sol .danger{margin-top:.6rem}
