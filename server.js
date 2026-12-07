@@ -174,8 +174,7 @@ app.post('/api/questions/:id/solution', auth, playerOnly, upload.single('s'), wr
   await pool.query("UPDATE questions SET s=$1, status='verified', solved_at=$2 WHERE id=$3", [await compress(req.file.buffer), Date.now(), q.id]);
   res.json({ ok: true });
 }));
-// ---- Owner edits (any player, own posts only): change subject, replace / delete images ----
-// ---- Owner edits (any player, own posts only): change subject, replace / delete images ----
+// ---- Owner edits (any player, own posts only): change subject, replace / delete images, delete the post ----
 const mineQ = async (req, res) => {
   const q = (await pool.query('SELECT * FROM questions WHERE id=$1', [+req.params.id])).rows[0];
   if (!q || q.user_id !== req.u.id) { res.status(404).json({ error: 'Not found' }); return null; }
@@ -189,6 +188,13 @@ app.patch('/api/questions/:id', auth, playerOnly, wrap(async (req, res) => { // 
   const credit = (+q.qty || 1) / (+sj.per || 1), rate = +q.credit > 0 ? +q.points / +q.credit : +(await getSet('default_points', 10)); // keep the XP rate the post was created with
   const nt = req.body.note === undefined ? q.note : String(req.body.note).slice(0, 200);
   await pool.query('UPDATE questions SET subject=$1, credit=$2, points=$3, note=$4 WHERE id=$5', [sj.key, credit, Math.round(credit * rate), nt, q.id]);
+  res.json({ ok: true });
+}));
+app.delete('/api/questions/:id', auth, playerOnly, wrap(async (req, res) => { // delete the whole post: its XP, stats and challenges go with it
+  const id = +req.params.id, q = (await pool.query('SELECT user_id FROM questions WHERE id=$1', [id])).rows[0];
+  if (!q || q.user_id !== req.u.id) return res.status(404).json({ error: 'Not found' });
+  await pool.query('DELETE FROM challenges WHERE question_id=$1', [id]);
+  await pool.query('DELETE FROM questions WHERE id=$1', [id]);
   res.json({ ok: true });
 }));
 app.post('/api/questions/:id/image/:w', auth, playerOnly, upload.single('f'), wrap(async (req, res) => { // replace q or s image
