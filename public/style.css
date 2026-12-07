@@ -180,3 +180,7 @@ button.ghost,.btnl{background:#ffffff14;border-color:var(--glass-line);box-shado
 .edit .row{display:flex;flex-wrap:wrap;gap:.5rem}.edit .row select{flex:1 1 9rem}
 .edit .btns{display:flex;flex-wrap:wrap;gap:.5rem}.edit .btns button{flex:1 1 9rem;margin:0}
 .sol .danger{margin-top:.6rem}
+.cm{margin-top:.6rem}.cml{display:grid;gap:.5rem;margin-top:.4rem}
+.cmi{padding:.5rem .7rem;border-radius:.7rem;background:#ffffff0d;border:1px solid var(--line);color:var(--tx)}.cmi p{margin:.2rem 0 0;word-break:break-word}
+.cmf{display:flex;gap:.5rem}.cmf input{flex:1;min-width:0}.cmf button{margin:0}
+.cmx{float:right;margin:0;padding:.15rem .6rem;font-size:.75rem}
