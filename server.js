@@ -11,6 +11,7 @@ const CC = /^\/[a-z0-9_-]{3,40}$/i.test(ADMIN_PATH) ? ADMIN_PATH : '/control-cen
 const ON_RENDER = !!process.env.RENDER;
 if (ON_RENDER && ADMIN_PASS === 'admin123') { console.error('\n!!! Refusing to start: set a real ADMIN_PASS in the Render dashboard.\n'); process.exit(1); }
 const DAY = 864e5, PALETTE = ['#06b6d4', '#f43f5e', '#a855f7', '#f97316', '#ec4899', '#22c55e', '#eab308'];
+const MAX_COMMENTS = 2; // comments per account per question
 
 // ---- Postgres / Neon ----
 types.setTypeParser(20, v => parseInt(v, 10)); // int8 -> number (timestamps, ids, COUNT, SUM(int))
@@ -42,6 +43,9 @@ CREATE INDEX IF NOT EXISTS i_q_user ON questions(user_id, created_at);
 CREATE TABLE IF NOT EXISTS challenges(
   question_id BIGINT, user_id BIGINT, created_at BIGINT,
   PRIMARY KEY(question_id, user_id));
+CREATE TABLE IF NOT EXISTS comments(
+  id BIGSERIAL PRIMARY KEY, question_id BIGINT, user_id BIGINT, username TEXT, body TEXT, created_at BIGINT);
+CREATE INDEX IF NOT EXISTS i_cm_q ON comments(question_id, user_id);
 CREATE TABLE IF NOT EXISTS media(
   id BIGSERIAL PRIMARY KEY, name TEXT, mime TEXT, data BYTEA, created_at BIGINT);
 `;
@@ -146,6 +150,7 @@ app.get('/api/questions', auth, wrap(async (req, res) => {
     created_at AS "createdAt", expires_at AS "expiresAt", due_at AS "dueAt",
     (q IS NOT NULL) AS "hasQ", (s IS NOT NULL) AS "hasS",
     (SELECT COUNT(*)::int FROM challenges c WHERE c.question_id=questions.id) AS ch,
+    (SELECT COUNT(*)::int FROM comments cm WHERE cm.question_id=questions.id) AS cc,
     EXISTS(SELECT 1 FROM challenges c WHERE c.question_id=questions.id AND c.user_id=$1) AS "iCh"
     FROM questions WHERE ${NOT_ADMIN_Q} AND ($2::int=0 OR user_id=$3) AND ($4::text IS NULL OR subject=$5) ORDER BY id DESC LIMIT 100`,
     [req.u.id, mine, req.u.id, sub, sub])).rows;
@@ -174,6 +179,30 @@ app.post('/api/questions/:id/solution', auth, playerOnly, upload.single('s'), wr
   await pool.query("UPDATE questions SET s=$1, status='verified', solved_at=$2 WHERE id=$3", [await compress(req.file.buffer), Date.now(), q.id]);
   res.json({ ok: true });
 }));
+
+// ---- Comments: every account can add up to MAX_COMMENTS (2) comments per question ----
+app.get('/api/questions/:id/comments', auth, wrap(async (req, res) => {
+  const rows = (await pool.query('SELECT id, user_id, username, body, created_at AS "createdAt" FROM comments WHERE question_id=$1 ORDER BY id', [+req.params.id])).rows;
+  res.json(rows.map(r => ({ id: r.id, username: r.username, body: r.body, createdAt: r.createdAt, mine: r.user_id === req.u.id })));
+}));
+app.post('/api/questions/:id/comments', auth, playerOnly, wrap(async (req, res) => {
+  const id = +req.params.id, body = String(req.body.body || '').trim().slice(0, 300);
+  if (!body) return res.status(400).json({ error: 'Write something first' });
+  if (!(await pool.query('SELECT 1 FROM questions WHERE id=$1', [id])).rows[0]) return res.status(404).json({ error: 'Question not found' });
+  // one atomic statement: inserts only if this account has fewer than MAX_COMMENTS on this question
+  const r = await pool.query(`INSERT INTO comments(question_id,user_id,username,body,created_at)
+    SELECT $1::bigint, $2::bigint, $3::text, $4::text, $5::bigint
+    WHERE (SELECT COUNT(*) FROM comments WHERE question_id=$1::bigint AND user_id=$2::bigint) < $6::int RETURNING id`,
+    [id, req.u.id, req.u.name, body, Date.now(), MAX_COMMENTS]);
+  if (!r.rows[0]) return res.status(400).json({ error: `You can post at most ${MAX_COMMENTS} comments on a question` });
+  res.json({ ok: true });
+}));
+app.delete('/api/comments/:id', auth, playerOnly, wrap(async (req, res) => { // delete your own comment (frees a slot)
+  const r = await pool.query('DELETE FROM comments WHERE id=$1 AND user_id=$2', [+req.params.id, req.u.id]);
+  if (!r.rowCount) return res.status(404).json({ error: 'Not found' });
+  res.json({ ok: true });
+}));
+
 // ---- Owner edits (any player, own posts only): change subject, replace / delete images, delete the post ----
 const mineQ = async (req, res) => {
   const q = (await pool.query('SELECT * FROM questions WHERE id=$1', [+req.params.id])).rows[0];
@@ -190,10 +219,11 @@ app.patch('/api/questions/:id', auth, playerOnly, wrap(async (req, res) => { // 
   await pool.query('UPDATE questions SET subject=$1, credit=$2, points=$3, note=$4 WHERE id=$5', [sj.key, credit, Math.round(credit * rate), nt, q.id]);
   res.json({ ok: true });
 }));
-app.delete('/api/questions/:id', auth, playerOnly, wrap(async (req, res) => { // delete the whole post: its XP, stats and challenges go with it
+app.delete('/api/questions/:id', auth, playerOnly, wrap(async (req, res) => { // delete the whole post: its XP, stats, challenges and comments go with it
   const id = +req.params.id, q = (await pool.query('SELECT user_id FROM questions WHERE id=$1', [id])).rows[0];
   if (!q || q.user_id !== req.u.id) return res.status(404).json({ error: 'Not found' });
   await pool.query('DELETE FROM challenges WHERE question_id=$1', [id]);
+  await pool.query('DELETE FROM comments WHERE question_id=$1', [id]);
   await pool.query('DELETE FROM questions WHERE id=$1', [id]);
   res.json({ ok: true });
 }));
@@ -330,7 +360,7 @@ app.post('/api/cc/settings', ...A, wrap(async (req, res) => {
 }));
 // Backup = JSON snapshot (Neon has its own PITR; SQLite .backup doesn't apply)
 app.get('/api/cc/backup', ...A, wrap(async (req, res) => {
-  const tables = ['users', 'subjects', 'settings', 'questions', 'challenges', 'docs', 'media'], out = {};
+  const tables = ['users', 'subjects', 'settings', 'questions', 'challenges', 'comments', 'docs', 'media'], out = {};
   const binSkip = { questions: 'id,user_id,username,subject,note,status,points,qty,credit,created_at,expires_at,due_at,solved_at', docs: 'id,name,filename,mime,size,visible,created_at', media: 'id,name,mime,created_at' };
   for (const t of tables) out[t] = (await pool.query(`SELECT ${binSkip[t] || '*'} FROM ${t} ORDER BY 1`)).rows;
   res.setHeader('Content-Type', 'application/json');
