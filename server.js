@@ -175,45 +175,47 @@ app.post('/api/questions/:id/solution', auth, playerOnly, upload.single('s'), wr
   res.json({ ok: true });
 }));
 // ---- Owner edits (any player, own posts only): change subject, replace / delete images ----
-const mineQ = (req, res) => {
-  const q = db.prepare('SELECT * FROM questions WHERE id=?').get(+req.params.id);
+// ---- Owner edits (any player, own posts only): change subject, replace / delete images ----
+const mineQ = async (req, res) => {
+  const q = (await pool.query('SELECT * FROM questions WHERE id=$1', [+req.params.id])).rows[0];
   if (!q || q.user_id !== req.u.id) { res.status(404).json({ error: 'Not found' }); return null; }
   if (q.status === 'forfeited') { res.status(400).json({ error: 'This post was forfeited and can no longer be edited' }); return null; }
   return q;
 };
-app.patch('/api/questions/:id', auth, playerOnly, (req, res) => { // change subject (and optionally the note)
-  const q = mineQ(req, res); if (!q) return;
-  const sj = db.prepare('SELECT * FROM subjects WHERE key=? AND (active=1 OR key=?)').get(String(req.body.subject || ''), q.subject);
-  if (!sj) return res.status(400).json({ error: 'Pick a valid subject' });
-  const credit = (q.qty || 1) / (sj.per || 1), rate = q.credit > 0 ? q.points / q.credit : +getSet('default_points', 10); // keep the XP rate the post was created with
+app.patch('/api/questions/:id', auth, playerOnly, wrap(async (req, res) => { // change subject (and optionally the note)
+  const q = await mineQ(req, res); if (!q) return;
+  const sj = (await pool.query('SELECT * FROM subjects WHERE key=$1', [String(req.body.subject || '')])).rows[0];
+  if (!sj || !(sj.active || sj.key === q.subject)) return res.status(400).json({ error: 'Pick a valid subject' });
+  const credit = (+q.qty || 1) / (+sj.per || 1), rate = +q.credit > 0 ? +q.points / +q.credit : +(await getSet('default_points', 10)); // keep the XP rate the post was created with
   const nt = req.body.note === undefined ? q.note : String(req.body.note).slice(0, 200);
-  db.prepare('UPDATE questions SET subject=?, credit=?, points=?, note=? WHERE id=?').run(sj.key, credit, Math.round(credit * rate), nt, q.id);
+  await pool.query('UPDATE questions SET subject=$1, credit=$2, points=$3, note=$4 WHERE id=$5', [sj.key, credit, Math.round(credit * rate), nt, q.id]);
   res.json({ ok: true });
-});
+}));
 app.post('/api/questions/:id/image/:w', auth, playerOnly, upload.single('f'), wrap(async (req, res) => { // replace q or s image
   const w = req.params.w; if (!['q', 's'].includes(w)) return res.status(400).json({ error: 'Bad image type' });
-  const q = mineQ(req, res); if (!q) return;
+  const q = await mineQ(req, res); if (!q) return;
   if (!req.file) return res.status(400).json({ error: 'Choose an image' });
-  const b = await compress(req.file.buffer), exp = Date.now() + (+getSet('retention_days', 7)) * DAY;
+  const b = await compress(req.file.buffer), exp = Date.now() + (+(await getSet('retention_days', 7))) * DAY;
   if (w === 'q') {
     const h = sha(b);
-    if (db.prepare('SELECT 1 FROM questions WHERE qh=? AND id!=?').get(h, q.id)) return res.status(400).json({ error: 'This question was already posted' });
-    db.prepare('UPDATE questions SET q=?, qh=?, expires_at=? WHERE id=?').run(b, h, exp, q.id);
+    if ((await pool.query('SELECT 1 FROM questions WHERE qh=$1 AND id<>$2', [h, q.id])).rows[0]) return res.status(400).json({ error: 'This question was already posted' });
+    await pool.query('UPDATE questions SET q=$1, qh=$2, expires_at=$3 WHERE id=$4', [b, h, exp, q.id]);
   } else {
-    db.prepare("UPDATE questions SET s=?, status=CASE WHEN status IN ('live','challenged') THEN 'verified' ELSE status END, solved_at=COALESCE(solved_at,?), expires_at=? WHERE id=?").run(b, Date.now(), exp, q.id);
+    await pool.query("UPDATE questions SET s=$1, status=CASE WHEN status IN ('live','challenged') THEN 'verified' ELSE status END, solved_at=COALESCE(solved_at,$2), expires_at=$3 WHERE id=$4", [b, Date.now(), exp, q.id]);
   }
   res.json({ ok: true });
 }));
-app.delete('/api/questions/:id/image/:w', auth, playerOnly, (req, res) => { // delete q or s image (the post, XP and stats stay)
+app.delete('/api/questions/:id/image/:w', auth, playerOnly, wrap(async (req, res) => { // delete q or s image (post, XP and stats stay)
   const w = req.params.w; if (!['q', 's'].includes(w)) return res.status(400).json({ error: 'Bad image type' });
-  const q = mineQ(req, res); if (!q) return;
-  if (w === 'q') db.prepare('UPDATE questions SET q=NULL WHERE id=?').run(q.id); // qh stays, so the same image can't be re-posted for XP
+  const q = await mineQ(req, res); if (!q) return;
+  if (w === 'q') await pool.query('UPDATE questions SET q=NULL WHERE id=$1', [q.id]); // qh stays, so the same image can't be re-posted for XP
   else {
-    if (db.prepare('SELECT COUNT(*) n FROM challenges WHERE question_id=?').get(q.id).n >= needFor()) return res.status(400).json({ error: 'A challenged solution cannot be deleted. Replace it instead.' });
-    db.prepare("UPDATE questions SET s=NULL, status=CASE WHEN status='verified' THEN 'live' ELSE status END, solved_at=NULL WHERE id=?").run(q.id);
+    const n = (await pool.query('SELECT COUNT(*)::int n FROM challenges WHERE question_id=$1', [q.id])).rows[0].n;
+    if (n >= await needFor()) return res.status(400).json({ error: 'A challenged solution cannot be deleted. Replace it instead.' });
+    await pool.query("UPDATE questions SET s=NULL, status=CASE WHEN status='verified' THEN 'live' ELSE status END, solved_at=NULL WHERE id=$1", [q.id]);
   }
   res.json({ ok: true });
-});
+}));
 app.get('/api/img/:id/:w', auth, wrap(async (req, res) => {
   const r = (await pool.query('SELECT q,s FROM questions WHERE id=$1', [+req.params.id])).rows[0], b = r && (req.params.w === 's' ? r.s : r.q);
   if (!b) return res.status(404).end();
