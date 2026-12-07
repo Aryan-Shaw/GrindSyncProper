@@ -120,8 +120,7 @@ function qCard(q) {
   if (q.hasS) act += `<details class="sol"><summary>View solution</summary><img src="/api/img/${q.id}/s" loading="lazy">${q.mine && q.status !== 'forfeited' ? `<button class="danger" onclick="delImg(${q.id},'s')">${ic('x')} Delete solution</button>` : ''}</details>`;
   if (q.mine && q.status !== 'forfeited') act += editBox(q);
   // no image: show the retention notice only if it really expired; if the owner deleted it, show nothing
-  const exp = q.expiresAt ?? q.expiresat ?? q.expires_at, expired = exp != null && +exp <= Date.now();
-  const qimg = q.hasQ ? `<img class="qi" src="/api/img/${q.id}/q" loading="lazy">` : expired ? `<div class="exp">${ic('clock')} Image removed after the retention period</div>` : '';
+    const qimg = q.hasQ ? `<img class="qi" src="/api/img/${q.id}/q" loading="lazy">` : '';
   return `<div class="card qc"><div class="qh">${ava(q.username, 36, q.avatar)}<div><b>${esc(q.username)}</b><small>${ago(q.createdAt)} · +${q.points} XP</small></div>
     ${q.qty > 1 ? `<span class="sj">×${q.qty} questions${fmt(q.credit) !== q.qty ? ` = ${fmt(q.credit)}` : ''}</span>` : ''}<span class="sj" style="--c:${SM[q.subject]?.color || '#8b8fa8'}">${esc(SM[q.subject]?.name || q.subject)}</span><span class="st ${S[1]}">${S[0]}</span></div>${q.note ? `<p>${esc(q.note)}</p>` : ''}
     ${qimg}${act}</div>`;
