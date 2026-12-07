@@ -114,6 +114,7 @@ function qCard(q) {
       : `<div class="warn">${ic('swords')} Challenged: ${esc(q.username)} has <b>${left(q.dueAt)}</b> to submit the solution.</div>`;
   } else if (q.status === 'forfeited') act = '<div class="warn">Solution was not submitted in time. XP removed.</div>';
   if (q.hasS) act += `<details class="sol"><summary>View solution</summary><img src="/api/img/${q.id}/s" loading="lazy"></details>`;
+  if (q.mine && q.status !== 'forfeited') act += editBox(q);
   return `<div class="card qc"><div class="qh">${ava(q.username, 36, q.avatar)}<div><b>${esc(q.username)}</b><small>${ago(q.createdAt)} · +${q.points} XP</small></div>
     ${q.qty > 1 ? `<span class="sj">×${q.qty} questions${fmt(q.credit) !== q.qty ? ` = ${fmt(q.credit)}` : ''}</span>` : ''}<span class="sj" style="--c:${SM[q.subject]?.color || '#8b8fa8'}">${esc(SM[q.subject]?.name || q.subject)}</span><span class="st ${S[1]}">${S[0]}</span></div>${q.note ? `<p>${esc(q.note)}</p>` : ''}
     ${q.hasQ ? `<img class="qi" src="/api/img/${q.id}/q" loading="lazy">` : `<div class="exp">${ic('clock')} Image removed after the retention period</div>`}${act}</div>`;
@@ -128,6 +129,26 @@ async function sendSol(id) {
   const f = $('#sol-' + id).files[0]; if (!f) return alert('Choose the solution image first');
   const fd = new FormData(); fd.append('s', f);
   try { await api(`/api/questions/${id}/solution`, { method: 'POST', body: fd }); } catch (e) { alert(e.message); } reload();
+}
+// Owner edits: change subject, replace / delete the question or solution image
+const editBox = q => `<details class="edit"><summary>Edit / delete</summary><div class="up">
+  <label>Subject<select id="sj-${q.id}">${SUBJ.filter(s => s.active || s.key === q.subject).map(s => `<option value="${esc(s.key)}"${s.key === q.subject ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+  <button class="ghost" onclick="saveSubj(${q.id})">Change subject</button>
+  <label>Question image<input type="file" id="rq-${q.id}" accept="image/*"></label>
+  <div class="btns"><button class="ghost" onclick="repImg(${q.id},'q')">Replace question image</button>${q.hasQ ? `<button class="danger" onclick="delImg(${q.id},'q')">Delete question image</button>` : ''}</div>
+  <label>Solution image<input type="file" id="rs-${q.id}" accept="image/*"></label>
+  <div class="btns"><button class="ghost" onclick="repImg(${q.id},'s')">${q.hasS ? 'Replace' : 'Add'} solution image</button>${q.hasS ? `<button class="danger" onclick="delImg(${q.id},'s')">Delete solution image</button>` : ''}</div></div></details>`;
+async function saveSubj(id) {
+  try { await post(`/api/questions/${id}`, { subject: $('#sj-' + id).value }, 'PATCH'); me = await api('/api/me'); chip(); } catch (e) { alert(e.message); } reload();
+}
+async function repImg(id, w) {
+  const f = $(`#r${w}-${id}`).files[0]; if (!f) return alert('Choose an image first');
+  const fd = new FormData(); fd.append('f', f);
+  try { await api(`/api/questions/${id}/image/${w}`, { method: 'POST', body: fd }); } catch (e) { alert(e.message); } reload();
+}
+async function delImg(id, w) {
+  if (!confirm('Delete this image? This cannot be undone.')) return;
+  try { await api(`/api/questions/${id}/image/${w}`, { method: 'DELETE' }); } catch (e) { alert(e.message); } reload();
 }
 
 // Reports: stacked bar (per day, one colour per subject) + line (running total), gamified
